@@ -8,7 +8,7 @@ const CONFIG = {
   SHEET_RECORDS: "記帳紀錄",
   SHEET_FIELDS: "欄位表",
 
-  SCOPES: "https://www.googleapis.com/auth/spreadsheets"
+  SCOPES: "https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/userinfo.profile"
 };
 
 /* =========================
@@ -34,6 +34,7 @@ const $ = (sel) => document.querySelector(sel);
 
 const btnSignIn = $("#btnSignIn");
 const btnSignOut = $("#btnSignOut");
+const userInfoEl = $("#userInfo");
 const btnReload = $("#btnReload");
 const btnRefresh = $("#btnRefresh");
 const btnSubmit = $("#btnSubmit");
@@ -172,6 +173,8 @@ function resetAll() {
    UI enable/disable
 ========================= */
 function setUiSignedIn() {
+  btnSignIn.style.display = "none";
+  userInfoEl.style.display = "flex";
   btnSignOut.disabled = false;
   btnReload.disabled = false;
   btnRefresh.disabled = false;
@@ -180,6 +183,9 @@ function setUiSignedIn() {
 }
 
 function setUiSignedOut() {
+  btnSignIn.style.display = "inline-block";
+  userInfoEl.style.display = "none";
+  userInfoEl.textContent = "";
   btnSignOut.disabled = true;
   btnReload.disabled = true;
   btnRefresh.disabled = true;
@@ -198,12 +204,27 @@ async function afterSignedIn() {
 
   try {
     setUiSignedIn();
+    await loadUserInfo();
     await loadFieldTable();
     applySelectOptionsForType(fType.value);
     await reloadMonth();
   } catch (err) {
     console.error(err);
     setStatus(`初始化失敗: ${err.message || String(err)}`, true);
+  }
+}
+
+async function loadUserInfo() {
+  try {
+    const res = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+      headers: { Authorization: `Bearer ${accessToken}` }
+    });
+    if (res.ok) {
+      const data = await res.json();
+      userInfoEl.textContent = data.email || data.name || "已登入";
+    }
+  } catch (err) {
+    console.error("無法取得使用者資訊", err);
   }
 }
 

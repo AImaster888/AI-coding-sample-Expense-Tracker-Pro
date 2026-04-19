@@ -95,6 +95,11 @@ window.onGisLoaded = function onGisLoaded() {
   setStatus("已就緒，可以登入 Google", false);
 };
 
+// 如果 GSI 已經在 app.js 載入前就觸發了 onload，補呼叫真正的初始化
+if (window.__gisLoaded) {
+  window.onGisLoaded();
+}
+
 function initDefaults() {
   const now = new Date();
   const yyyy = now.getFullYear();
@@ -351,7 +356,7 @@ function filterByMonth(items, yyyyMm) {
 
 function populateMonthOptions(allRecords) {
   const months = new Set();
-  
+
   for (const r of allRecords) {
     if (r.Date) {
       const m = String(r.Date).substring(0, 7);
